@@ -48,9 +48,10 @@ Select any text → hit shortcut → text is rewritten **in place**
 
 | Shortcut | Mode | Best for |
 |----------|------|---------|
-| `⌃⌥R` | Default | Slack, email, PR comments |
-| `⌃⌥P` | Leadership | Outcome-first · status updates |
-| `⌃⌥E` | External | Blog posts · LinkedIn · conference |
+| `⌃⌥R` | Polish | Typos and tidy sentences |
+| `⌃⌥S` | Shorten | Cut to the essence |
+| `⌃⌥E` | Elaborate | Expand + pull context via MCP |
+| `⌃⌥P` | Outcome | Long-form · status updates |
 
 > Glass sound → paste → done ✅
 

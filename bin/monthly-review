@@ -18,7 +18,7 @@ DATA_ROOT="${KEYCLAUDE_DATA_REPO:-$HOME/notes/data}"
 GROWTH_DIR="$DATA_ROOT/growth"
 WEEKLY_DIR="$DATA_ROOT/weekly"
 REVIEWS_DIR="$GROWTH_DIR/reviews"
-BACKLOG="$GROWTH_DIR/backlog.md"
+BACKLOG="$DATA_ROOT/backlog.md"; [[ -f "$BACKLOG" ]] || BACKLOG="$GROWTH_DIR/backlog.md"
 
 CUTOFF="${1:-$(date +%F)}"
 [[ "$CUTOFF" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Error: cutoff must be YYYY-MM-DD, got: $CUTOFF" >&2; exit 1; }

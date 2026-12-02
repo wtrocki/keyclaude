@@ -1,37 +1,49 @@
 #!/usr/bin/env bash
+# Usage: echo "text" | bin/later [--clipboard]
+#   Saves the text as one to-do line with its link in ## Later of the
+#   current weekly note. Supports a context marker line (see lib.sh):
+#     <thread>  /  CONTEXT: USE ABOVE as context - here is my action:  /  <text>
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$(realpath "$0")")" && pwd)"
 source "$SCRIPT_DIR/lib.sh"
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 
-DATA_ROOT="${KEYCLAUDE_DATA_REPO:-$HOME/notes/data}"
-TASKS_FILE="$DATA_ROOT/backlog.md"
+FROM_CLIP=0; INGEST=0
+for arg in "$@"; do
+  case "$arg" in
+    --clipboard) FROM_CLIP=1 ;;
+    +ingest) INGEST=1 ;;
+    *) echo "Unknown arg: $arg (flags: --clipboard +ingest)" >&2; exit 1 ;;
+  esac
+done
 
-INPUT=$(cat)
+if [[ $FROM_CLIP -eq 1 ]]; then INPUT=$(clipboard_markdown); else INPUT=$(cat); fi
 [[ -z "$INPUT" ]] && { echo "Error: no input text" >&2; exit 1; }
 
-CLIPBOARD=$(pbpaste 2>/dev/null || true)
+split_context "$INPUT"
+[[ -z "$BODY" && -z "$CONTEXT" ]] && { echo "Error: no input text" >&2; exit 1; }
+
+# Fallback source: a Slack permalink on the clipboard when none is in the text
 SLACK_URL=""
-if [[ "$CLIPBOARD" =~ https?://[a-zA-Z0-9.-]+\.slack\.com/archives/[^\ ]+ ]]; then
-  SLACK_URL="$CLIPBOARD"
+if [[ -z "$(printf '%s\n%s' "$CONTEXT" "$BODY" | grep -Eo 'https?://[a-zA-Z0-9.-]+\.slack\.com/archives/[^ )]+' | head -1)" ]]; then
+  CLIPBOARD=$(pbpaste 2>/dev/null || true)
+  [[ "$CLIPBOARD" =~ (https?://[a-zA-Z0-9.-]+\.slack\.com/archives/[^\ ]+) ]] && SLACK_URL="${BASH_REMATCH[1]}"
 fi
 
-CONTENT=$(printf '%s' "$INPUT")
-FIRST_LINE=$(printf '%s' "$INPUT" | head -1)
-if [[ -n "$SLACK_URL" ]]; then
-  ENTRY="- [ ] $FIRST_LINE ([thread]($SLACK_URL))"
-else
-  ENTRY="- [ ] $FIRST_LINE"
+FETCHED=""
+[[ $INGEST -eq 1 ]] && ingest_context
+
+PAYLOAD=$(build_payload)
+[[ -n "$SLACK_URL" ]] && PAYLOAD="[source: $SLACK_URL]"$'\n'"$PAYLOAD"
+
+if ! ITEM=$(printf '%s' "$PAYLOAD" | ai "/later") || [[ -z "$ITEM" ]]; then
+  osascript -e 'display notification "AI error — nothing saved." with title "Later Error" sound name "Basso"'
+  exit 1
 fi
-REST=$(printf '%s' "$INPUT" | tail -n +2)
-if [[ -n "$REST" ]]; then
-  ENTRY="$ENTRY"$'\n'"$(printf '%s' "$REST" | sed 's/^/  /')"
-fi
 
-PREVIEW=$(printf '%s' "$FIRST_LINE" | head -c 80)
-
-mkdir -p "$DATA_ROOT"
-printf '%s\n' "$ENTRY" >> "$TASKS_FILE"
-
+ITEM=$(printf '%s\n' "$ITEM" | grep -v '^```')
+printf '%s\n' "$ITEM" | "$SCRIPT_DIR/weekly-append" "Later" >/dev/null
+PREVIEW=$(printf '%s' "$ITEM" | head -1 | head -c 90)
 afplay /System/Library/Sounds/Glass.aiff &
-osascript -e 'display notification "'"$PREVIEW"'" with title "Later: Saved to backlog"' &
+osascript -e 'display notification "'"${PREVIEW//\"/\'}"'" with title "Later: added to this week"' &

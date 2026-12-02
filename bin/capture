@@ -1,45 +1,53 @@
 #!/usr/bin/env bash
-# Usage: echo "text" | bin/capture                    — log selected text as work evidence
-#        bin/capture /path/to/file.md                 — log from a file
+# Usage: echo "text" | bin/capture [+ingest] [--clipboard]
+#        bin/capture /path/to/file.md
+#   Logs one dated line about an event (thread, PR, meeting, incident) to ## Notes
+#   of the current weekly note. Add your own note for the future with a context
+#   marker line (see lib.sh): event text above, your note below:
+#     <thread>  /  CONTEXT: USE ABOVE as context - here is my note:  /  <note>
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$(realpath "$0")")" && pwd)"
 source "$SCRIPT_DIR/lib.sh"
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 
-DATA_ROOT="${KEYCLAUDE_DATA_REPO:-$HOME/notes/data}"
-LOG_FILE="$DATA_ROOT/work-log.md"
+FROM_CLIP=0; INGEST=0; FILE_ARG=""
+for arg in "$@"; do
+  case "$arg" in
+    --clipboard) FROM_CLIP=1 ;;
+    +ingest) INGEST=1 ;;
+    *) if [[ -f "$arg" ]]; then FILE_ARG="$arg"; else echo "Unknown arg: $arg (flags: --clipboard +ingest)" >&2; exit 1; fi ;;
+  esac
+done
 
-if [[ $# -gt 0 ]]; then
-  INPUT=$(cat "$1")
-else
-  INPUT=$(cat)
-fi
+if [[ -n "$FILE_ARG" ]]; then INPUT=$(cat "$FILE_ARG")
+elif [[ $FROM_CLIP -eq 1 ]]; then INPUT=$(clipboard_markdown)
+else INPUT=$(cat); fi
 [[ -z "$INPUT" ]] && { echo "Error: no input text" >&2; exit 1; }
 
-CLIPBOARD=$(pbpaste 2>/dev/null || true)
+split_context "$INPUT"
+
 SLACK_URL=""
-if [[ "$CLIPBOARD" =~ https?://[a-zA-Z0-9.-]+\.slack\.com/archives/[^\ ]+ ]]; then
-  SLACK_URL="$CLIPBOARD"
+if [[ -z "$(printf '%s\n%s' "$CONTEXT" "$BODY" | grep -Eo 'https?://[a-zA-Z0-9.-]+\.slack\.com/archives/[^ )]+' | head -1)" ]]; then
+  CLIPBOARD=$(pbpaste 2>/dev/null || true)
+  [[ "$CLIPBOARD" =~ (https?://[a-zA-Z0-9.-]+\.slack\.com/archives/[^\ ]+) ]] && SLACK_URL="${BASH_REMATCH[1]}"
 fi
 
-TIMESTAMP=$(date +"%Y-%m-%d %H:%M")
+FETCHED=""
+[[ $INGEST -eq 1 ]] && ingest_context
 
-mkdir -p "$DATA_ROOT"
-{
-  printf '\n---\n\n### %s\n\n' "$TIMESTAMP"
-  printf '%s\n' "$INPUT"
-  if [[ -n "$SLACK_URL" ]]; then
-    printf '\n[source](%s)\n' "$SLACK_URL"
-  fi
-  printf '\n'
-  if RESULT=$(printf '%s' "$INPUT" | ai "/capture" 2>/dev/null); then
-    printf '%s\n' "$RESULT"
-    printf '\n'
-  fi
-} >> "$LOG_FILE"
+PAYLOAD="$(build_payload)"
+[[ -n "$SLACK_URL" ]] && PAYLOAD="[source: $SLACK_URL]"$'\n'"$PAYLOAD"
 
-FIRST_LINE=$(printf '%s' "$INPUT" | head -1)
-PREVIEW=$(printf '%s' "$FIRST_LINE" | head -c 80)
+if ! RESULT=$(printf '%s' "$PAYLOAD" | ai "/capture") || [[ -z "$RESULT" ]]; then
+  osascript -e 'display notification "AI error — nothing saved." with title "Capture Error" sound name "Basso"'
+  exit 1
+fi
 
+SECTION="Notes"
+STAMP=$(date +%F)
+printf '%s\n' "$RESULT" | sed -E "s/^- /- $STAMP · /" | "$SCRIPT_DIR/weekly-append" "$SECTION" >/dev/null
+
+PREVIEW=$(printf '%s' "$RESULT" | head -1 | head -c 90)
 afplay /System/Library/Sounds/Glass.aiff &
-osascript -e 'display notification "'"$PREVIEW"'" with title "Capture: Evidence saved"' &
+osascript -e 'display notification "'"${PREVIEW//\"/\'}"'" with title "Capture: added to this week"' &

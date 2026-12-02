@@ -16,15 +16,13 @@ cmd_help() {
   echo "  review <what>    Open a data file in Plannotator for review"
   echo ""
   echo "Review targets:"
-  echo "  backlog          Task backlog"
-  echo "  work-log         Work evidence log"
   echo "  weekly [N]       Weekly note (default: latest existing week)"
   echo "  writing          Writing insights"
   echo ""
   echo "Skills (also available as direct commands):"
-  echo "  keyclaude-rewrite [default|leadership|external]"
-  echo "  keyclaude-later"
-  echo "  keyclaude-capture"
+  echo "  keyclaude-outcome [polish|shorten|elaborate|rebuild] [+links] [+evidence] [+review] [+ingest] [--clipboard]"
+  echo "  keyclaude-later [--clipboard] [+ingest]"
+  echo "  keyclaude-capture [--clipboard] [+ingest]"
   echo "  keyclaude-weekly-init [YYYY-WNN]"
   echo "  keyclaude-weekly-review [YYYY-WNN]"
   echo "  keyclaude-monthly-review [YYYY-MM-DD]"
@@ -70,12 +68,6 @@ cmd_review() {
   local file=""
 
   case "$target" in
-    backlog)
-      file="$DATA_ROOT/backlog.md"
-      ;;
-    work-log)
-      file="$DATA_ROOT/work-log.md"
-      ;;
     writing)
       file="$DATA_ROOT/writing-insights.md"
       ;;
@@ -85,7 +77,7 @@ cmd_review() {
       ;;
     *)
       echo "Unknown review target: $target" >&2
-      echo "Usage: keyclaude review [backlog|work-log|weekly [N]|writing]" >&2
+      echo "Usage: keyclaude review [weekly [N]|writing]" >&2
       exit 1
       ;;
   esac

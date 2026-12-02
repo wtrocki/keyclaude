@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Usage: echo "- entry" | bin/weekly-append "<Section>" [YYYY-WNN]
+# Appends stdin to a section of the weekly note (creates the note and section if missing).
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$(realpath "$0")")" && pwd)"
+source "$SCRIPT_DIR/lib.sh"
+
+SECTION="${1:?section name required}"
+DATA_ROOT="${KEYCLAUDE_DATA_REPO:-$HOME/notes/data}"
+WEEK="${2:-$(date +"%Y-W%V")}"
+FILE="$DATA_ROOT/weekly/${WEEK}.md"
+
+[[ -f "$FILE" ]] || "$SCRIPT_DIR/weekly-init" "$WEEK" >&2
+
+ENTRY="$(cat)"
+[[ -z "$ENTRY" ]] && { echo "Error: empty entry" >&2; exit 1; }
+
+WA_ENTRY="$ENTRY" python3 -I - "$FILE" "$SECTION" <<'PY'
+import os, re, sys
+path, section = sys.argv[1], sys.argv[2]
+entry = os.environ["WA_ENTRY"].rstrip("\n")
+lines = open(path, encoding="utf-8").read().split("\n")
+head = re.compile(r"^##\s+" + re.escape(section) + r"\b.*$", re.I)
+start = next((i for i, l in enumerate(lines) if head.match(l)), None)
+if start is None:
+    while lines and lines[-1] == "":
+        lines.pop()
+    lines += ["", f"## {section}", "", entry, ""]
+else:
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    body = lines[start + 1:end]
+    # drop template placeholders: lone "-" lines and HTML comments/blockquote hints
+    body = [l for l in body if l.strip() not in ("-", "") and not l.strip().startswith(("<!--", "> <!--"))
+            and not re.match(r"^>\s*<!--.*-->$", l.strip())]
+    # keep blockquote hint lines that are not comments
+    new = [""] + body + [entry, ""]
+    lines[start + 1:end] = new
+open(path, "w", encoding="utf-8").write("\n".join(lines).rstrip("\n") + "\n")
+PY
+echo "$FILE"

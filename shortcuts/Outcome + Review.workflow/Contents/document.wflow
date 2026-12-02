@@ -59,8 +59,8 @@
                 <key>ActionParameters</key>
                 <dict>
                     <key>COMMAND_STRING</key>
-                    <string>"$HOME/.config/keyclaude/bin/capture"</string>
-                     <key>CheckedForUserDefaultShell</key>
+                    <string>"$HOME/.config/keyclaude/bin/outcome" rebuild +links +ingest +review</string>
+                    <key>CheckedForUserDefaultShell</key>
                     <true/>
                     <key>inputMethod</key>
                     <integer>0</integer>
@@ -84,7 +84,7 @@
                 <key>Class Name</key>
                 <string>RunShellScriptAction</string>
                 <key>InputUUID</key>
-                <string>A1B2C3D4-E5F6-7890-ABCD-EF1234567890</string>
+                <string>3A1B2C4D-5E6F-7A8B-9C0D-1E2F3A4B5C6D</string>
                 <key>Keywords</key>
                 <array>
                     <string>Shell</string>
@@ -94,9 +94,9 @@
                     <string>Unix</string>
                 </array>
                 <key>OutputUUID</key>
-                <string>B2C3D4E5-F6A7-8901-BCDE-F12345678901</string>
+                <string>4B2C3D5E-6F7A-8B9C-0D1E-2F3A4B5C6D7E</string>
                 <key>UUID</key>
-                <string>C3D4E5F6-A7B8-9012-CDEF-123456789012</string>
+                <string>5C3D4E6F-7A8B-9C0D-1E2F-3A4B5C6D7E8F</string>
                 <key>UnlockTimeout</key>
                 <integer>0</integer>
                 <key>categories</key>

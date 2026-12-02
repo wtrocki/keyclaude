@@ -65,6 +65,10 @@ KEYCLAUDE_DATA_REPO=$KEYCLAUDE_DATA_REPO
 KEYCLAUDE_AI_BACKEND=$KEYCLAUDE_AI_BACKEND
 KEYCLAUDE_REPO_DIR=$KEYCLAUDE_REPO_DIR
 EOF
+# Preserve optional model overrides (KEYCLAUDE_MODEL, KEYCLAUDE_MODEL_<MODE>)
+for _k in $(compgen -v | grep '^KEYCLAUDE_MODEL' || true); do
+  printf '%s=%s\n' "$_k" "${!_k}" >> "$KEYCLAUDE_CONFIG"
+done
 echo "  ok  $KEYCLAUDE_CONFIG → KEYCLAUDE_DATA_REPO=$KEYCLAUDE_DATA_REPO, KEYCLAUDE_AI_BACKEND=$KEYCLAUDE_AI_BACKEND, KEYCLAUDE_REPO_DIR=$KEYCLAUDE_REPO_DIR"
 
 # ── 3. Data directories ──────────────────────────────────────────────────────
@@ -96,7 +100,7 @@ install_skills() {
 install_skills "$HOME/.claude/skills"
 install_skills "$HOME/.opencode/skills"
 
-# ── 5. macOS Shortcuts (Rewrite Quick Actions) ────────────────────────────────
+# ── 5. macOS Shortcuts (Outcome Quick Actions) ────────────────────────────────
 
 echo ""
 echo "==> Installing macOS Service shortcuts"
@@ -110,8 +114,8 @@ echo ""
 echo "Next steps:"
 echo "  1. Assign keyboard shortcuts in:"
 echo "     System Settings → Keyboard → Keyboard Shortcuts → Services → Text"
-echo "     Suggested: ⌃⌥R = Rewrite: Default   ⌃⌥P = Leadership   ⌃⌥E = External"
+echo "     Suggested: ⌃⌥R Polish  ⌃⌥S Shorten  ⌃⌥E Elaborate  ⌃⌥P Outcome"
 echo ""
-echo "  2. Try it: select any text → hit ⌃⌥R"
+echo "  2. Try it: select any text → hit ⌃⌥R (Polish)"
 echo ""
 echo "  3. Use /slides in your AI CLI to generate a new slide deck"

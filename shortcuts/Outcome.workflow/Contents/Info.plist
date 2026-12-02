@@ -5,9 +5,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en_US</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.wtrocki.aiskills.action.later</string>
+	<string>com.wtrocki.aiskills.outcome.rebuild</string>
 	<key>CFBundleName</key>
-	<string>Action: Later</string>
+	<string>Outcome</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>NSServices</key>
@@ -16,7 +16,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Action: Later</string>
+				<string>Outcome</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>runWorkflowAsService</string>

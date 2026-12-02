@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Usage: echo "draft" | bin/outcome [polish|shorten|elaborate|rebuild] [+links] [+evidence] [+review] [--clipboard]
+#   --clipboard  read the clipboard's rich text (HTML) so Slack links survive; falls back to plain text
+#   +links       rebuild: look up missing links via Glean/Slack (read-only MCP)
+#   +evidence    rebuild: flag unsupported impact claims
+#   +review      rebuild: two-step — outline → Plannotator review → final
+#   +ingest      rebuild: read Slack/doc links found in the text first (adds context)
+#   elaborate    always ingests linked Slack/docs and may search Glean/Slack (read-only) to add sourced context
+#   Context marker: put "CONTEXT: USE ABOVE as context - here is my reply:" on its own line;
+#   text above it is read-only context, text below is rewritten.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$(realpath "$0")")" && pwd)"
+source "$SCRIPT_DIR/lib.sh"
+
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
+
+DATA_ROOT="${KEYCLAUDE_DATA_REPO:-$HOME/notes/data}"
+LOG_FILE="$DATA_ROOT/writing-insights.md"
+
+MODE="polish"; LINKS=0; EVIDENCE=0; REVIEW=0; FROM_CLIP=0; INGEST=0
+for arg in "$@"; do
+  case "$arg" in
+    polish|shorten|elaborate|rebuild) MODE="$arg" ;;
+    +links) LINKS=1 ;;
+    +evidence) EVIDENCE=1 ;;
+    +review) REVIEW=1 ;;
+    +ingest) INGEST=1 ;;
+    --clipboard) FROM_CLIP=1 ;;
+    *) echo "Unknown arg: $arg (modes: polish shorten elaborate rebuild; flags: +links +evidence +review +ingest --clipboard)" >&2; exit 1 ;;
+  esac
+done
+if [[ "$MODE" == "elaborate" ]]; then INGEST=1; fi
+# Per-mode model override (KEYCLAUDE_MODEL_POLISH etc.) beats KEYCLAUDE_MODEL
+_mvar="KEYCLAUDE_MODEL_$(printf '%s' "$MODE" | tr '[:lower:]' '[:upper:]')"
+[[ -n "${!_mvar:-}" ]] && export KEYCLAUDE_MODEL="${!_mvar}"
+if [[ "$MODE" != "rebuild" && "$MODE" != "elaborate" && $((LINKS + EVIDENCE + REVIEW)) -gt 0 ]]; then
+  echo "Flags +links/+evidence/+review apply to rebuild only" >&2; exit 1
+fi
+
+notify_err() { osascript -e "display notification \"$1\" with title \"Outcome Error\" sound name \"Basso\""; }
+
+if [[ $FROM_CLIP -eq 1 ]]; then
+  INPUT=$(clipboard_markdown)
+else
+  INPUT=$(cat)
+fi
+[[ -z "$INPUT" ]] && { echo "Error: no input text" >&2; notify_err "No input text"; exit 1; }
+
+split_context "$INPUT"
+[[ -z "$BODY" ]] && { echo "Error: nothing below the CONTEXT marker to work on" >&2; notify_err "Nothing below the CONTEXT marker"; exit 1; }
+FETCHED=""
+[[ $INGEST -eq 1 ]] && ingest_context
+INPUT=$(build_payload)
+
+DIRECTIVES="[mode: $MODE]"
+[[ $EVIDENCE -eq 1 ]] && DIRECTIVES+=$'\n[evidence: on]'
+
+# Read-only research tools, only when +links is set
+AI_ARGS=()
+if [[ $LINKS -eq 1 || "$MODE" == "elaborate" ]]; then
+  AI_ARGS+=(--allowedTools "mcp__glean_default__search,mcp__glean_default__read_document,mcp__claude_ai_Slack__slack_search_public,mcp__claude_ai_Slack__slack_search_channels")
+  export KEYCLAUDE_AI_TIMEOUT="${KEYCLAUDE_AI_TIMEOUT:-180}"
+fi
+
+run_skill() { ai "/outcome-update" ${AI_ARGS[@]+"${AI_ARGS[@]}"}; }
+# Link pass: separate run with read-only search tools, wording frozen
+run_linkpass() { printf '[mode: linkpass]\n%s' "$1" | ai "/outcome-update" ${AI_ARGS[@]+"${AI_ARGS[@]}"}; }
+
+if [[ $REVIEW -eq 1 ]]; then
+  TMP=$(mktemp -d)
+  trap 'rm -rf "$TMP"' EXIT
+  if ! OUTLINE=$(printf '%s\n[stage: outline]\n%s' "$DIRECTIVES" "$INPUT" | run_skill); then
+    notify_err "Outline failed: AI server error."; exit 1
+  fi
+  printf '%s\n' "$OUTLINE" > "$TMP/outline.md"
+  afplay /System/Library/Sounds/Ping.aiff &
+  osascript -e 'display notification "Outline ready — review in Plannotator." with title "Outcome"' &
+  FEEDBACK=""
+  if plannotator annotate "$TMP/outline.md" --gate --json --title "Outcome outline ($MODE)" --result-file "$TMP/result.json" >/dev/null 2>&1; then
+    [[ -f "$TMP/result.json" ]] && FEEDBACK=$(cat "$TMP/result.json")
+  fi
+  FINAL_IN=$(printf '%s\n[stage: final]\n%s\n\n## Outline\n%s\n\n## Reviewer feedback\n%s' \
+    "$DIRECTIVES" "$INPUT" "$OUTLINE" "${FEEDBACK:-approved without comments}")
+  RESULT=$(printf '%s' "$FINAL_IN" | run_skill) || { notify_err "Final step failed: AI server error."; exit 1; }
+else
+  if ! RESULT=$(printf '%s\n%s' "$DIRECTIVES" "$INPUT" | run_skill); then
+    notify_err "AI server error. Check your connection and try again."; exit 1
+  fi
+fi
+
+if [[ $LINKS -eq 1 ]]; then
+  LINKED=$(run_linkpass "$RESULT") && [[ -n "$LINKED" ]] && RESULT="$LINKED"
+fi
+
+clipboard_set "$RESULT"
+
+afplay /System/Library/Sounds/Glass.aiff &
+osascript -e 'display notification "Result copied to clipboard (rich text keeps links)." with title "Outcome"' &
+
+[[ "$MODE" == "polish" || "$MODE" == "shorten" || "$MODE" == "elaborate" ]] || (
+  INSIGHTS=$(printf '## Original\n%s\n\n## Rewritten\n%s' "$BODY" "$RESULT" | ai "/writing-insights")
+  mkdir -p "$(dirname "$LOG_FILE")"
+  TIMESTAMP=$(date +"%Y-%m-%d %H:%M")
+  ORIGINAL_PREVIEW=$(printf '%s' "$BODY" | head -c 300)
+  [[ ${#BODY} -gt 300 ]] && ORIGINAL_PREVIEW="${ORIGINAL_PREVIEW}…"
+  printf '\n---\n\n### %s [%s]\n\n**Original:** %s\n\n**Writing hints:**\n%s\n' \
+    "$TIMESTAMP" "$MODE" "$ORIGINAL_PREVIEW" "$INSIGHTS" >> "$LOG_FILE"
+) &

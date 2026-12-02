@@ -1,26 +1,20 @@
 ---
 name: capture
-description: Extract personal growth opportunities from any input — a discussion, feedback, or a development plan — and return dated log entries tied to leadership or engineering principles.
+description: Capture an event (Slack thread, PR, meeting, incident) from selected text as one dated line for the weekly note, plus the user's own note for the future.
 disable-model-invocation: true
 ---
 
-Given any input — a Slack thread, PR comment, 1:1 notes, engineering discussion, or a development plan — extract actionable growth opportunities and return one dated log entry per opportunity. Output only the entries — no intro, no preamble, no commentary.
+Input is `## Context` (read-only event text, optional), optional `## Fetched` (facts from linked Slack/docs), and `## Draft`.
 
-**For discussions, feedback, and threads:**
-Identify 1–3 behavioral gaps or development moments evident in the text.
+- With `## Context`: the event is the Context; the Draft is the user's own note.
+- Without it: the Draft is the event itself and there is no note.
 
-**For development plans:**
-Extract the explicit goals, north stars, and growth areas listed. Each stated goal or gap becomes one entry. Do not invent items not present in the doc.
+Output exactly one bullet, nothing else:
 
-If the input contains a named leadership or engineering framework, tie each entry to a principle from that framework. Otherwise, use a general behavioral label (e.g., "clear communication", "ownership", "outcome focus", "cross-team enablement").
+```
+- **<what happened, one short sentence>** [source](<url>) — Note: <user's note>
+```
 
-Output format — one block per entry, separated by a blank line:
-
-**Growth Area:** <short behavior label>
-**Principle:** <framework principle if present in input, otherwise a general behavioral label>
-**Evidence:** <direct quote or close paraphrase from the input>
-**Practice:** <one concrete next action, 15 words or fewer>
-**Source:** <brief description of input source, e.g. "1:1 notes", "PR review", "dev plan">
-
-If no actionable growth opportunity is present in the input, output exactly:
-No growth opportunity identified in this input.
+- Facts only from the input; never invent numbers, names, dates or links. No judgement, no "win"/"feedback" labelling.
+- Source link: the best link present (Slack permalink, PR, doc, Jira), including links that appear only in Context or Fetched. Keep exact URLs. If none, omit the link.
+- Keep the user's note verbatim (fix only obvious typos). Omit ` — Note: …` when there is no note.

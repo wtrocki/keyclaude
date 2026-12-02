@@ -6,7 +6,7 @@
   "author": "w.trocki",
   "repository": "github:wtrocki/keyclaude",
   "bin": {
-    "keyclaude-rewrite": "./bin/rewrite",
+    "keyclaude-outcome": "./bin/outcome",
     "keyclaude-weekly-init": "./bin/weekly-init",
     "keyclaude-weekly-review": "./bin/weekly-review",
     "keyclaude-monthly-review": "./bin/monthly-review",

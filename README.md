@@ -20,8 +20,8 @@ Engineers spend significant time on two things that shouldn't require much effor
 
 ## Core Capabilities
 
-### Smart Message Rewriting
-Keyboard shortcuts invoke agents to rewrite Slack messages with correct style and formatting. Writing insights surface inline so you improve over time — not just in this message.
+### Outcome & Status Updates
+Keyboard shortcuts turn a draft into an outcome-focused message: four formats — **Polish** (typos and sentence tidy), **Shorten** (cut to the essence), **Elaborate** (expand a terse draft with sourced context from linked Slack/docs via MCP) and **Outcome** (rebuild around outcome, ask and next steps as a short plain message with no section headings, links pulled via MCP). Slack links are preserved. Writing insights surface inline so you improve over time — not just in this message.
 
 ### Native Mac Shortcuts
 Agent skills are bound to system-level shortcuts for low-friction access from any app. Select text, hit the key, get the result. No alt-tabbing, no copy-paste workflow.
@@ -46,16 +46,14 @@ Type `/slides <topic>` in your AI CLI to generate a complete reveal.js presentat
 
 | Action | When | How |
 |--------|------|-----|
-| **Rewrite** | Before sending anything important | Select text → `⌃⌥R` (or copy → Raycast) |
-| **Later** | Save a task from Slack or anywhere | Select text → `⌃⌥L` (Slack thread link auto-detected from clipboard) |
-| **Capture** | After a 1:1, review, or notable discussion | Select text → `⌃⌥G` (or `pbpaste \| keyclaude-capture`) |
+| **Outcome update** | Before sending anything important | Select text → `⌃⌥R` (or copy → Raycast for link-safe rich text) |
+| **Later** | Save a task from Slack or anywhere | Select text → `⌃⌥L` (adds to this week's note) |
+| **Capture** | After a notable outcome, 1:1, or review | Select the event text → `⌃⌥G` (or `pbpaste \| keyclaude-capture`) |
 
 ### Weekly Actions
 
 | Action | When | How |
 |--------|------|-----|
-| **Review backlog** | Daily or end of week | `keyclaude review backlog` |
-| **Review work log** | End of week | `keyclaude review work-log` |
 | **Weekly note** | Monday create, Friday review | `keyclaude-weekly-init` / `keyclaude-weekly-review` |
 
 NOTE: Weekly review is an advanced feature. Start with Rewrite, Later, and Capture. 
@@ -84,11 +82,49 @@ Suggested key bindings:
 
 | Action | Key |
 |--------|-----|
-| Rewrite: Default | `⌃⌥R` |
-| Rewrite: Leadership | `⌃⌥P` |
-| Rewrite: External | `⌃⌥E` |
-| Action: Later | `⌃⌥L` |
-| Action: Capture | `⌃⌥G` |
+| Polish | `⌃⌥R` |
+| Shorten | `⌃⌥S` |
+| Elaborate | `⌃⌥E` |
+| Outcome | `⌃⌥P` |
+| Outcome + Review (two-step, Plannotator) | `⌃⌥⇧P` |
+| Capture | `⌃⌥G` |
+| Later: Add Action | `⌃⌥L` |
+
+Each key maps 1:1 to an Automator Service (Services → Text) and a Raycast command of the same name. Services take plain text only; Raycast keeps Slack links.
+
+### Give a rewrite more context (all commands)
+
+A short reply ("bump", "this is blocked on it") means nothing without the thread it answers. Hand the thread to the command as read-only context.
+
+**How**
+1. Select and copy the whole thread, doc excerpt or email (`⌘C`).
+2. Paste it into the composer where you write your reply.
+3. Under it, add the marker line, then your own text:
+
+   ```
+   <pasted thread / doc excerpt>
+   CONTEXT: USE ABOVE as context - here is my reply:
+   <your draft, action, or note>
+   ```
+4. Select **everything** (`⌘A`) and trigger the command (Raycast, so Slack links survive).
+5. The result is only your rewritten reply. The pasted thread is never in the output.
+
+**What the context does, per command**
+
+| Command | Uses the context to… |
+|---------|----------------------|
+| Polish / Shorten | Resolve vague words ("it", "this", "the report") and keep names, ticket ids and links right. Your wording is not changed beyond the mode. |
+| Elaborate | Primary source of facts: expands your terse reply using the thread plus linked Slack/docs/tickets, every added fact carries its link. |
+| Outcome | Fill `[NEEDS: …]` gaps (owner, date, decision-maker), name the topic, put the ticket/PR/thread links in **Links**. |
+| Later | Take the source link for the to-do line. |
+| Capture | Take evidence links and the outcome's subject. |
+
+**Rules**
+- Marker is case-insensitive; `CTX: ABOVE` also works. It must be on its own line.
+- No text below the marker → the command stops with an error.
+- `+ingest` (set by the Raycast Outcome, Later and Capture commands) first reads Slack/doc links found in the text through Glean/Slack and adds the facts as extra context. Use it when you paste only a permalink instead of the whole thread.
+- Context is read-only: nothing above the marker is rewritten, summarized or copied into the output beyond what your reply needs.
+- Mac **Services** (the Automator shortcuts) only receive plain text, so Slack links in the pasted thread are lost there. Use the Raycast commands when links matter.
 
 ---
 
@@ -98,9 +134,10 @@ Skills are stateless — they transform input into structured output.
 
 | Skill | What it does |
 |-------|-------------|
-| `rewrite-inline` | Rewrite text: `default` (internal comms), `leadership` (outcome-first), `external` (public-facing) |
+| `outcome-update` | Outcome/status update from a draft: `polish` (proofread only: typos, grammar, tidy sentences — default), `shorten` (cut to the essence, ~half length, same voice), `elaborate` (expand a terse draft; always ingests linked Slack/docs and may search Glean/Slack read-only, adds only sourced facts), `rebuild` = the Outcome format (long-form; `+links` pulls links via Glean/Slack, `+evidence` flags claims, `+review` = outline → Plannotator → final). Keeps Slack links |
 | `weekly-review` | Synthesize a weekly note into five bullets: Focus, Cross-team Quality, Priority Shift, Priority Judgment, Mentorship Signal |
-| `capture` | Log text as work evidence with optional AI analysis — saves raw input + analysis to `work-log.md` |
+| `capture` | Log an event from selected text as one dated line in this week's `## Notes`; add your own note for the future below a `CONTEXT: USE ABOVE … here is my note:` line |
+| `later` | Save selected text as one to-do line with its link in this week's `## Later` |
 | `monthly-review` | Aggregate a period's weekly notes against the monthly plan into a snapshot: Impact Stories by North Star + LP tag, What Closed/Shipped, Major/Minor/Elective draft plan, backlog delta. Reads `growth/leadership-principles.md` + `growth/signals.md` as evaluation context — seed examples in [`examples/growth/`](examples/growth/) |
 | `slides` | Generate a reveal.js slide deck from a topic: `/slides <topic>` — outputs editable Markdown + standalone HTML |
 
@@ -114,17 +151,15 @@ The `keyclaude` command manages installation, configuration, and review:
 keyclaude install                # Run full setup
 keyclaude config                 # Show current config
 keyclaude config set KEYCLAUDE_DATA_REPO=/path/to/data   # Change data directory
-keyclaude review backlog         # Open backlog in Plannotator
 keyclaude review weekly          # Open current week in Plannotator
-keyclaude review work-log        # Open work log in Plannotator
 ```
 
 Individual commands are also available directly:
 
 ```bash
-keyclaude-rewrite default        # Rewrite text
-keyclaude-later                  # Save task to backlog
-keyclaude-capture                # Log work evidence
+keyclaude-outcome rebuild +links # Outcome/status update from clipboard/stdin
+keyclaude-later                  # Add action to this week's note
+keyclaude-capture                # Log an event to this week's Notes
 ```
 
 ## Plannotator
@@ -150,10 +185,15 @@ All configuration lives in `~/.config/keyclaude/config`. This file is sourced by
 | Key | Default | Purpose |
 |-----|---------|---------|
 | `KEYCLAUDE_DATA_REPO` | `$HOME/notes/data` | Where weekly notes, growth logs, and later tasks are stored |
+| `KEYCLAUDE_MODEL` | unset (CLI default) | Model for every AI call. Claude: alias or id (`haiku`, `sonnet`); OpenCode: `provider/model` |
+| `KEYCLAUDE_MODEL_<MODE>` | unset | Per-mode override for `bin/outcome`: `_POLISH`, `_SHORTEN`, `_ELABORATE`, `_REBUILD`. Beats `KEYCLAUDE_MODEL` |
 
 ```bash
 # View:   keyclaude config
 # Change: keyclaude config set KEYCLAUDE_DATA_REPO=/Users/you/wherever
+# Cheap model for quick edits, stronger for rebuild:
+keyclaude config set KEYCLAUDE_MODEL=haiku
+keyclaude config set KEYCLAUDE_MODEL_REBUILD=sonnet
 ```
 
 The config file is a simple shell snippet — you can edit it directly: `vim ~/.config/keyclaude/config`
@@ -173,9 +213,9 @@ keyclaude/                    $KEYCLAUDE_DATA_REPO/
   bin/weekly-init      ──writes──▶   weekly/YYYY-WNN.md
   bin/weekly-review    ──reads ──▶   weekly/YYYY-WNN.md
                        ──writes──▶   weekly/YYYY-WNN.md (## Weekly Review appended)
-  bin/rewrite          ──writes──▶   writing-insights.md
-  bin/later            ──writes──▶   backlog.md
-  bin/capture          ──writes──▶   work-log.md
+  bin/outcome          ──writes──▶   writing-insights.md
+  bin/later            ──writes──▶   weekly/YYYY-WNN.md (## Later)
+  bin/capture          ──writes──▶   weekly/YYYY-WNN.md (## Notes)
   bin/monthly-review   ──reads ──▶   growth/*EDP*.md, growth/backlog.md, weekly/*.md
                        ──writes──▶   growth/reviews/YYYY-MM-DD.md
 ```
@@ -184,9 +224,9 @@ keyclaude/                    $KEYCLAUDE_DATA_REPO/
 
 | Script | Usage |
 |--------|-------|
-| `bin/rewrite` | `echo "text" \| bin/rewrite [default\|leadership\|external]` |
-| `bin/later` | `echo "task text" \| bin/later` — appends to `backlog.md` with optional Slack thread link from clipboard |
-| `bin/capture` | `echo "text" \| bin/capture` — log as work evidence with timestamp and optional AI analysis |
+| `bin/outcome` | `echo "text" \| bin/outcome [polish\|shorten\|elaborate\|rebuild] [+links] [+evidence] [+review] [--clipboard]` — `--clipboard` reads rich text so Slack links survive |
+| `bin/later` | `echo "text" \| bin/later [--clipboard] [+ingest]` — to-do line + link into the weekly note |
+| `bin/capture` | `echo "text" \| bin/capture [--clipboard] [+ingest]` — dated event line (+ your note) into the weekly note |
 | `bin/weekly-init` | `bin/weekly-init [YYYY-WNN]` — create a new weekly note |
 | `bin/weekly-review` | `bin/weekly-review [YYYY-WNN]` — synthesize into five bullets |
 | `bin/monthly-review` | `bin/monthly-review [YYYY-MM-DD]` — snapshot the period since the last cutoff into `growth/reviews/<cutoff>.md` |
