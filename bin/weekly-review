@@ -12,7 +12,7 @@ FILE="$WEEKLY_DIR/${WEEK}.md"
 
 [[ ! -f "$FILE" ]] && { echo "Error: weekly note not found: $FILE" >&2; echo "Run 'bin/weekly-init ${WEEK}' to create it." >&2; exit 1; }
 
-SYNTHESIS=$(ai "/weekly-review" < "$FILE")
+SYNTHESIS=$(ai_data "/weekly-review" < "$FILE")
 printf '%s\n' "$SYNTHESIS"
 
 if ! grep -q "^## Weekly Review" "$FILE"; then

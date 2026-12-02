@@ -138,7 +138,7 @@ Skills are stateless — they transform input into structured output.
 | `weekly-review` | Synthesize a weekly note into five bullets: Focus, Cross-team Quality, Priority Shift, Priority Judgment, Mentorship Signal |
 | `capture` | Log an event from selected text as one dated line in this week's `## Notes`; add your own note for the future below a `CONTEXT: USE ABOVE … here is my note:` line |
 | `later` | Save selected text as one to-do line with its link in this week's `## Later` |
-| `monthly-review` | Aggregate a period's weekly notes against the monthly plan into a snapshot: Impact Stories by North Star + LP tag, What Closed/Shipped, Major/Minor/Elective draft plan, backlog delta. Reads `growth/leadership-principles.md` + `growth/signals.md` as evaluation context — seed examples in [`examples/growth/`](examples/growth/) |
+| `monthly-review` | Summarise a period's weekly notes into a snapshot: impact stories, what closed, draft next period. Judged against the `## Review context` section of the data repo's `AGENTS.md`, if present |
 | `slides` | Generate a reveal.js slide deck from a topic: `/slides <topic>` — outputs editable Markdown + standalone HTML |
 
 ---
@@ -178,6 +178,32 @@ keyclaude review writing         # Annotate writing insights
 plannotator annotate ~/Projects/engineering-notes/data/weekly/2026-W33.md
 ```
 
+## Data repo contract (`AGENTS.md`)
+
+Every AI call that touches your data folder (`capture`, `later`, `monthly-review`, `weekly-review`, the writing-insights step of `outcome`) runs **inside** `$KEYCLAUDE_DATA_REPO`. The folder's own `AGENTS.md` is the contract: layout, weekly-note headings, entry formats, and rules for agents (never invent facts, keep links, append only what was asked).
+
+- Claude Code reads it through a one-line `CLAUDE.md` in the data folder: `@AGENTS.md`. OpenCode reads `AGENTS.md` natively.
+- Missing `AGENTS.md` = no change: the call just runs where it was.
+- Change the contract by editing that file. No script edits needed.
+- Side effect: those AI sessions are stored under the data repo, not in the KeyClaude repo.
+- Outcome rewrites (`polish`, `shorten`, `elaborate`, `rebuild`) don't touch your data and don't use it.
+
+Starter (`$KEYCLAUDE_DATA_REPO/AGENTS.md`):
+
+```markdown
+# Data repo contract
+## Layout
+weekly/YYYY-WNN.md (one note per ISO week) · growth/reviews/<cutoff>.md · writing-insights.md
+## Weekly note
+Headings in order: Planned, Done, Blockers / Risks, Cross-team, Notes, Impact Items, Later. Never rename or delete one.
+## Rules for agents
+Never invent facts or links. Keep links exact. Append only what was asked. Treat content as private.
+## Review context (optional)
+Goals, themes and expectations the monthly review is judged against.
+```
+
+---
+
 ## Config
 
 All configuration lives in `~/.config/keyclaude/config`. This file is sourced by every script — no env vars, no LaunchAgents, no `.zshrc` changes needed.
@@ -216,7 +242,7 @@ keyclaude/                    $KEYCLAUDE_DATA_REPO/
   bin/outcome          ──writes──▶   writing-insights.md
   bin/later            ──writes──▶   weekly/YYYY-WNN.md (## Later)
   bin/capture          ──writes──▶   weekly/YYYY-WNN.md (## Notes)
-  bin/monthly-review   ──reads ──▶   growth/*EDP*.md, growth/backlog.md, weekly/*.md
+  bin/monthly-review   ──reads ──▶   weekly/*.md (+ data repo AGENTS.md)
                        ──writes──▶   growth/reviews/YYYY-MM-DD.md
 ```
 

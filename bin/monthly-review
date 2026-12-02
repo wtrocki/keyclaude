@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# monthly-review — aggregate a period's weekly notes against the P&G / EDP
-# into a manager-ready snapshot under growth/reviews/<cutoff>.md.
+# monthly-review — aggregate a period's weekly notes into a snapshot under growth/reviews/<cutoff>.md.
+#
+# Review context (goals, themes, expectations) lives in the data repo's AGENTS.md,
+# which the AI picks up because the call runs inside the data repo (see ai_data).
 #
 # Reviews are NOT on a fixed calendar. A review is defined by its cutoff date
 # (the snapshot filename). The period under review runs from the previous
@@ -18,14 +20,9 @@ DATA_ROOT="${KEYCLAUDE_DATA_REPO:-$HOME/notes/data}"
 GROWTH_DIR="$DATA_ROOT/growth"
 WEEKLY_DIR="$DATA_ROOT/weekly"
 REVIEWS_DIR="$GROWTH_DIR/reviews"
-BACKLOG="$DATA_ROOT/backlog.md"; [[ -f "$BACKLOG" ]] || BACKLOG="$GROWTH_DIR/backlog.md"
 
 CUTOFF="${1:-$(date +%F)}"
 [[ "$CUTOFF" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Error: cutoff must be YYYY-MM-DD, got: $CUTOFF" >&2; exit 1; }
-
-# The EDP file has a long name; resolve the first non-archive plan file.
-EDP=$(find "$GROWTH_DIR" -maxdepth 1 -name "*Employee Development Plan.md" ! -name "*archive*" | head -1)
-[[ -z "$EDP" ]] && { echo "Error: EDP doc not found in $GROWTH_DIR" >&2; exit 1; }
 
 mkdir -p "$REVIEWS_DIR"
 OUT="$REVIEWS_DIR/${CUTOFF}.md"
@@ -72,8 +69,7 @@ fi
 # Assemble the bundled input for the skill.
 bundle() {
   printf 'PERIOD: %s → %s\n\n' "$LAST_CUTOFF" "$CUTOFF"
-  for f in "$EDP" "$BACKLOG" "${WEEKLIES[@]}" \
-           "$GROWTH_DIR/leadership-principles.md" "$GROWTH_DIR/signals.md"; do
+  for f in "${WEEKLIES[@]}"; do
     [[ -f "$f" ]] || continue
     printf '===== FILE: %s =====\n' "${f#$DATA_ROOT/}"
     cat "$f"
@@ -82,7 +78,7 @@ bundle() {
 }
 
 echo "Period: $LAST_CUTOFF → $CUTOFF  (${#WEEKLIES[@]} weekly notes)" >&2
-RAW=$(bundle | ai "/monthly-review")
+RAW=$(bundle | ai_data "/monthly-review")
 
 # The AI CLI may wrap the answer in agent narration. Slice out the snapshot
 # between the '## Period Review' heading and the END SNAPSHOT sentinel.
@@ -110,4 +106,3 @@ SNAPSHOT=$(printf '%s\n' "$SNAPSHOT" | awk -v hdr="## Period Review — $LAST_CU
 printf '%s\n' "$SNAPSHOT" > "$OUT"
 printf '%s\n' "$SNAPSHOT"
 echo "Wrote: $OUT" >&2
-echo "Review the Backlog Delta above, then hand-apply to $BACKLOG." >&2

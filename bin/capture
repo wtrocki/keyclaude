@@ -39,7 +39,7 @@ FETCHED=""
 PAYLOAD="$(build_payload)"
 [[ -n "$SLACK_URL" ]] && PAYLOAD="[source: $SLACK_URL]"$'\n'"$PAYLOAD"
 
-if ! RESULT=$(printf '%s' "$PAYLOAD" | ai "/capture") || [[ -z "$RESULT" ]]; then
+if ! RESULT=$(printf '%s' "$PAYLOAD" | ai_data "/capture") || [[ -z "$RESULT" ]]; then
   osascript -e 'display notification "AI error — nothing saved." with title "Capture Error" sound name "Basso"'
   exit 1
 fi

@@ -89,7 +89,7 @@ if [[ "$_BACKEND" == "claude" && -n "$_CLAUDE" ]]; then
     local input
     input=$(cat)
     local attempt=0
-    until printf '%s' "$input" | _run_with_timeout "${KEYCLAUDE_AI_TIMEOUT:-60}" "$_CLAUDE" -p ${KEYCLAUDE_MODEL:+--model "$KEYCLAUDE_MODEL"} "$@" 2>/dev/null; do
+    until printf '%s' "$input" | _run_with_timeout "${KEYCLAUDE_AI_TIMEOUT:-60}" "$_CLAUDE" -p --disallowedTools "mcp__plannotator__plannotator_inbox" ${KEYCLAUDE_MODEL:+--model "$KEYCLAUDE_MODEL"} "$@" 2>/dev/null; do
       attempt=$((attempt + 1))
       [[ $attempt -ge 3 ]] && return 1
       sleep 2
@@ -131,6 +131,18 @@ else
   echo "Error: neither claude nor opencode found (or selected backend '$_BACKEND' unavailable)" >&2
   exit 1
 fi
+
+# ai_data: like `ai`, but runs inside the data repo so the AI CLI picks up its
+# AGENTS.md (the contract for everything under $KEYCLAUDE_DATA_REPO). Claude Code
+# reads it through the repo's CLAUDE.md (`@AGENTS.md`); OpenCode reads it natively.
+# Use for any call that reads or writes the data repo.
+ai_data() {
+  if [[ -f "$KEYCLAUDE_DATA_REPO/AGENTS.md" ]]; then
+    ( cd "$KEYCLAUDE_DATA_REPO" && ai "$@" )
+  else
+    ai "$@"
+  fi
+}
 
 _KEYCLAUDE_LIB_DIR="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]:-$0}")")" && pwd)"
 

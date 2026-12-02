@@ -37,7 +37,7 @@ FETCHED=""
 PAYLOAD=$(build_payload)
 [[ -n "$SLACK_URL" ]] && PAYLOAD="[source: $SLACK_URL]"$'\n'"$PAYLOAD"
 
-if ! ITEM=$(printf '%s' "$PAYLOAD" | ai "/later") || [[ -z "$ITEM" ]]; then
+if ! ITEM=$(printf '%s' "$PAYLOAD" | ai_data "/later") || [[ -z "$ITEM" ]]; then
   osascript -e 'display notification "AI error — nothing saved." with title "Later Error" sound name "Basso"'
   exit 1
 fi

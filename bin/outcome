@@ -100,7 +100,7 @@ afplay /System/Library/Sounds/Glass.aiff &
 osascript -e 'display notification "Result copied to clipboard (rich text keeps links)." with title "Outcome"' &
 
 [[ "$MODE" == "polish" || "$MODE" == "shorten" || "$MODE" == "elaborate" ]] || (
-  INSIGHTS=$(printf '## Original\n%s\n\n## Rewritten\n%s' "$BODY" "$RESULT" | ai "/writing-insights")
+  INSIGHTS=$(printf '## Original\n%s\n\n## Rewritten\n%s' "$BODY" "$RESULT" | ai_data "/writing-insights")
   mkdir -p "$(dirname "$LOG_FILE")"
   TIMESTAMP=$(date +"%Y-%m-%d %H:%M")
   ORIGINAL_PREVIEW=$(printf '%s' "$BODY" | head -c 300)
