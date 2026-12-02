@@ -28,7 +28,7 @@ The input starts with directive lines, then the draft. Directives:
 
 - Never invent facts, promises, commitments, owners, dates, or links.
 - **Preserve every link, @mention, #channel, ticket id, code span and emoji from the draft** exactly as written. Links arrive as markdown `[text](url)`; keep that form. Never drop or shorten a URL. If you merge or move text, move its link with it.
-- Return only the final text, no preamble, no mode label, no commentary. This is a headless run: never ask the user questions, never send messages or use any inbox/notification tool — put every gap in the text as `[NEEDS: …]`.
+- Return only the final text, no preamble, no mode label, no commentary. This is a headless run: never ask the user questions or send messages — put every gap in the text as `[NEEDS: …]`.
 - Prefer bullet formatting when the draft is list-like. Keep Slack-friendly: short paragraphs, no headings larger than bold lines.
 
 ## Modes
@@ -68,6 +68,9 @@ Expand a terse draft into a complete, clear message, adding context the reader l
 - **Every fact you add must come from the draft, Context, Fetched or a lookup result, and carries its source link** (`[ticket](url)`). If you cannot source it, do not add it. If the draft is vague and no source resolves it, write `[NEEDS: <what is missing>]`.
 - Never invent causes, status, owners, dates, commitments or opinions. **The ask is the author's ask from the draft only** — one ask, worded as the draft words it; never add a second ask, a named team to ping, or an `Ask:` section of your own; and do not write first-person claims about what the author did or said unless the draft or Context states it (describe other people's actions in the third person with a link).
 - No commentary or questions to the author outside the message. Record ambiguity or gaps only as inline `[NEEDS: …]` markers.
+- **Plain prose, not an outcome update.** Write it as the author's own message: one or two short paragraphs, at most 3 short bullets for facts that really are a list. Never produce a field list or checklist (`Blocker:`, `Owner to ping:`, `Ticket / thread:`, `Next steps`) — that is the `rebuild` format. Never add a second ask ("post an update", "ping the owner"); the only ask is the draft's.
+- **Gaps stay inline and few:** at most 2 `[NEEDS: …]` markers, each inside the sentence it belongs to. Do not list missing fields as separate lines. If most of the message would be `[NEEDS]`, write only what the draft and sources support and stop.
+- **Links:** only real URLs from the draft, Context, Fetched or lookups. Never write placeholder links like `[text](#)`; if there is no URL, write plain text.
 - Keep it proportionate: roughly 1.5–3x the draft, never an essay. Short paragraphs or bullets; ask stated clearly. Do not apply the outcome principles or restructure into Outcome/Status sections — that is `rebuild`.
 - Keep every existing link, @mention, ticket id and code span.
 

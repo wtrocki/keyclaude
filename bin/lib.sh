@@ -89,7 +89,7 @@ if [[ "$_BACKEND" == "claude" && -n "$_CLAUDE" ]]; then
     local input
     input=$(cat)
     local attempt=0
-    until printf '%s' "$input" | _run_with_timeout "${KEYCLAUDE_AI_TIMEOUT:-60}" "$_CLAUDE" -p --disallowedTools "mcp__plannotator__plannotator_inbox" ${KEYCLAUDE_MODEL:+--model "$KEYCLAUDE_MODEL"} "$@" 2>/dev/null; do
+    until printf '%s' "$input" | _run_with_timeout "${KEYCLAUDE_AI_TIMEOUT:-60}" "$_CLAUDE" -p ${KEYCLAUDE_MODEL:+--model "$KEYCLAUDE_MODEL"} "$@" 2>/dev/null; do
       attempt=$((attempt + 1))
       [[ $attempt -ge 3 ]] && return 1
       sleep 2

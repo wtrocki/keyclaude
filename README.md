@@ -20,8 +20,8 @@ Engineers spend significant time on two things that shouldn't require much effor
 
 ## Core Capabilities
 
-### Outcome & Status Updates
-Keyboard shortcuts turn a draft into an outcome-focused message: four formats — **Polish** (typos and sentence tidy), **Shorten** (cut to the essence), **Elaborate** (expand a terse draft with sourced context from linked Slack/docs via MCP) and **Outcome** (rebuild around outcome, ask and next steps as a short plain message with no section headings, links pulled via MCP). Slack links are preserved. Writing insights surface inline so you improve over time — not just in this message.
+### Rewrite
+Keyboard shortcuts rewrite a draft message in four formats — **Polish** (typos and sentence tidy), **Shorten** (cut to the essence), **Elaborate** (expand a terse draft with sourced context from linked Slack/docs via MCP) and **Outcome** (rebuild around outcome, ask and next steps as a short plain message with no section headings, links pulled via MCP). Slack links are preserved. Writing insights surface inline so you improve over time — not just in this message.
 
 ### Native Mac Shortcuts
 Agent skills are bound to system-level shortcuts for low-friction access from any app. Select text, hit the key, get the result. No alt-tabbing, no copy-paste workflow.
@@ -46,7 +46,7 @@ Type `/slides <topic>` in your AI CLI to generate a complete reveal.js presentat
 
 | Action | When | How |
 |--------|------|-----|
-| **Outcome update** | Before sending anything important | Select text → `⌃⌥R` (or copy → Raycast for link-safe rich text) |
+| **Rewrite** | Before sending anything important | Select text → `⌃⌥R` Polish, `⌃⌥S` Shorten, `⌃⌥E` Elaborate, `⌃⌥P` Outcome (or copy → Raycast for link-safe rich text) |
 | **Later** | Save a task from Slack or anywhere | Select text → `⌃⌥L` (adds to this week's note) |
 | **Capture** | After a notable outcome, 1:1, or review | Select the event text → `⌃⌥G` (or `pbpaste \| keyclaude-capture`) |
 
@@ -109,15 +109,27 @@ A short reply ("bump", "this is blocked on it") means nothing without the thread
 4. Select **everything** (`⌘A`) and trigger the command (Raycast, so Slack links survive).
 5. The result is only your rewritten reply. The pasted thread is never in the output.
 
-**What the context does, per command**
+#### What the context does, per command
 
-| Command | Uses the context to… |
-|---------|----------------------|
-| Polish / Shorten | Resolve vague words ("it", "this", "the report") and keep names, ticket ids and links right. Your wording is not changed beyond the mode. |
-| Elaborate | Primary source of facts: expands your terse reply using the thread plus linked Slack/docs/tickets, every added fact carries its link. |
-| Outcome | Fill `[NEEDS: …]` gaps (owner, date, decision-maker), name the topic, put the ticket/PR/thread links in **Links**. |
-| Later | Take the source link for the to-do line. |
-| Capture | Take evidence links and the outcome's subject. |
+[Polish](#context-polish) · [Shorten](#context-shorten) · [Elaborate](#context-elaborate) · [Outcome](#context-outcome) · [Capture](#context-capture) · [Later](#context-later)
+
+##### Context: Polish
+Resolves vague words ("it", "this", "the report") and keeps names, ticket ids and links right. Your wording is not changed beyond typo and sentence fixes.
+
+##### Context: Shorten
+Same as Polish: resolves vague references and keeps names, ids and links, while cutting to about half the length in your voice.
+
+##### Context: Elaborate
+Primary source of facts. Expands your terse reply using the thread plus linked Slack/docs/tickets; every added fact carries its link. Gaps stay as inline `[NEEDS: …]`.
+
+##### Context: Outcome
+Fills `[NEEDS: …]` gaps (owner, date, decision-maker), names the topic, and links the ticket/PR/thread inline. The result stays a short plain message, with no section headings.
+
+##### Context: Capture
+The text above the marker is the event; the text below is your own note for the future. The result is one dated line with the source link and your note, added to this week's `## Notes`.
+
+##### Context: Later
+Takes the topic and the source link for the to-do line. The result is one `- [ ]` line in this week's `## Later`.
 
 **Rules**
 - Marker is case-insensitive; `CTX: ABOVE` also works. It must be on its own line.
