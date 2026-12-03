@@ -85,11 +85,14 @@ if [[ "$_BACKEND" == "auto" ]]; then
 fi
 
 if [[ "$_BACKEND" == "claude" && -n "$_CLAUDE" ]]; then
+  # disableAllHooks: user-level hooks (mode/inbox hooks) corrupt headless output.
+  # Do NOT use --setting-sources project: it hides ~/.claude/skills, so
+  # /outcome-update is "not installed" whenever cwd is not this repo.
   ai() {
     local input
     input=$(cat)
     local attempt=0
-    until printf '%s' "$input" | _run_with_timeout "${KEYCLAUDE_AI_TIMEOUT:-60}" "$_CLAUDE" -p ${KEYCLAUDE_MODEL:+--model "$KEYCLAUDE_MODEL"} "$@" 2>/dev/null; do
+    until printf '%s' "$input" | _run_with_timeout "${KEYCLAUDE_AI_TIMEOUT:-60}" "$_CLAUDE" -p --settings '{"disableAllHooks":true}' ${KEYCLAUDE_MODEL:+--model "$KEYCLAUDE_MODEL"} "$@" 2>/dev/null; do
       attempt=$((attempt + 1))
       [[ $attempt -ge 3 ]] && return 1
       sleep 2
